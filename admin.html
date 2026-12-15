@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>หลังบ้าน – Sahamit Product</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <script src="cfg.js"></script>
 <style>
 :root{--navy:#15285A;--blue:#0F6EB4;--beige:#f1e4d1;--cream:#fffcee}
@@ -29,6 +30,7 @@ td img.t{width:56px;height:56px;object-fit:contain;background:#f3f3f3;border-rad
 #msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:30px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90vw}#msg.on{opacity:1}
 .dirty{background:#c0392b!important}
 .row{display:flex;gap:8px;margin-bottom:6px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.slots{display:flex;gap:6px;flex-wrap:wrap;max-width:300px}.sl{width:62px;text-align:center;font-size:11px;cursor:pointer;color:var(--navy)}.sl img,.sl i{width:62px;height:62px;object-fit:contain;border:1px solid #d5d9e8;border-radius:8px;background:#f3f3f3;display:block;margin-bottom:2px}.sl i{border-style:dashed;background:#fff;display:grid;place-items:center;font-style:normal;font-size:22px;color:var(--blue)}.sl:hover img,.sl:hover i{border-color:var(--blue)}.sl b{display:block;font-weight:600}.hint{background:#eef6fc;border:1px solid #c6def0;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
 .cb{display:flex;gap:4px;align-items:center;white-space:nowrap}.cb input{width:auto}
 </style></head><body>
 <div id="app"></div><div id="msg"></div>
@@ -57,18 +59,25 @@ async function seed(withProducts){try{const s=await (await fetch('seed.json')).j
 async function put(key,value){await api('/rest/v1/kv?on_conflict=key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({key,value,updated_at:new Date().toISOString()})})}
 async function saveAll(quiet){try{await put('products',P);await put('config',C);setDirty(false);if(!quiet)msg('บันทึกแล้ว ✓ หน้าเว็บอัปเดตทันที')}catch(e){msg('บันทึกไม่สำเร็จ: '+e.message)}}
 /* ---------- image upload ---------- */
-async function toBlob(file,max,type='image/webp',q=.86){if(file.type=='application/pdf'||file.name.endsWith('.pdf'))return file;
- const bm=await createImageBitmap(file);let w=bm.width,h=bm.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
- const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,type,q))}
+async function toBlob(file,max,type='image/webp',q=.86,trim=false){if(file.type=='application/pdf'||file.name.endsWith('.pdf'))return file;
+ const bm=await createImageBitmap(file);let sx=0,sy=0,sw=bm.width,sh=bm.height;
+ if(trim){try{const k0=Math.min(1,900/Math.max(bm.width,bm.height)),w0=Math.max(1,Math.round(bm.width*k0)),h0=Math.max(1,Math.round(bm.height*k0));
+  const c0=document.createElement('canvas');c0.width=w0;c0.height=h0;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(bm,0,0,w0,h0);
+  const d=x0.getImageData(0,0,w0,h0).data;let a=w0,b=h0,c=-1,e=-1;
+  for(let y=0;y<h0;y++)for(let x=0;x<w0;x++){const i=(y*w0+x)*4;if(d[i+3]>24&&Math.min(d[i],d[i+1],d[i+2])<238){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>e)e=y}}
+  if(c>a&&e>b){const pad=Math.round(Math.max(c-a,e-b)*0.03);a=Math.max(0,a-pad);b=Math.max(0,b-pad);c=Math.min(w0-1,c+pad);e=Math.min(h0-1,e+pad);
+   sx=Math.round(a/k0);sy=Math.round(b/k0);sw=Math.min(bm.width-sx,Math.round((c-a+1)/k0));sh=Math.min(bm.height-sy,Math.round((e-b+1)/k0))}}catch(err){}}
+ const k=Math.min(1,max/Math.max(sw,sh));const w=Math.round(sw*k),h=Math.round(sh*k);
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,w,h);return new Promise(r=>cv.toBlob(r,type,q))}
 async function up(path,blob){await api('/storage/v1/object/media/'+path,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream','x-upsert':'true'},body:blob});
  return SB_URL+'/storage/v1/object/public/media/'+path+'?v='+Date.now()}
 function pick(accept,cb){const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=()=>i.files[0]&&cb(i.files[0]);i.click()}
 async function uploadProd(id,kind){pick('image/*',async f=>{try{msg('กำลังอัปโหลด…');const base='img/'+id+(kind=='front'?'':'_'+kind);
- C.assets[base+'.webp']=await up(base+'.webp',await toBlob(f,800));C.assets[base+'_dl.webp']=await up(base+'_dl.webp',await toBlob(f,1500,'image/webp',.9));
+ C.assets[base+'.webp']=await up(base+'.webp',await toBlob(f,800,'image/webp',.86,true));C.assets[base+'_dl.webp']=await up(base+'_dl.webp',await toBlob(f,1500,'image/webp',.9,true));
  const p=P.find(x=>x.id==id);p.x=p.x||{};if(kind=='front')p.img=true;else if(kind.startsWith('ad')){p.x.ad=Math.max(p.x.ad||0,+kind.slice(2))}else p.x[kind]=1;
- await saveAll(true);msg('อัปโหลดแล้ว ✓');render()}catch(e){msg('ผิดพลาด: '+e.message)}})}
+ await saveAll(true);msg('อัปโหลดแล้ว ✓ ตัดขอบขาวให้อัตโนมัติ — ดูรูปใหม่ในช่องรูปของแถวนั้น');render()}catch(e){msg('ผิดพลาด: '+e.message)}})}
 async function uploadAsset(path,max,type){pick(path.endsWith('.pdf')?'application/pdf':'image/*',async f=>{try{msg('กำลังอัปโหลด…');
- const b=path.endsWith('.pdf')?f:await toBlob(f,max,type||'image/webp',.9);if(b.size>50*1024*1024)return msg('ไฟล์ใหญ่เกิน 50 MB — ย่อไฟล์ก่อน');
+ const b=path.endsWith('.pdf')?f:await toBlob(f,max,type||'image/webp',.9,path.startsWith('logo/'));if(b.size>50*1024*1024)return msg('ไฟล์ใหญ่เกิน 50 MB — ย่อไฟล์ก่อน');
  C.assets[path]=await up(path,b);await saveAll(true);msg('อัปโหลดแล้ว ✓');render()}catch(e){msg('ผิดพลาด: '+e.message)}})}
 const A=p=>C.assets[p]||p;
 /* ---------- views ---------- */
@@ -79,12 +88,14 @@ function shell(){$('#app').innerHTML=`<header><b>หลังบ้าน Sahami
 function render(){({products:vProducts,brands:vBrands,slides:vSlides,assets:vAssets,contact:vContact,backup:vBackup}[tab])()}
 function bindIn(root,fn){root.addEventListener('input',e=>{if(e.target.dataset.f){fn(e.target);setDirty(true)}});root.addEventListener('change',e=>{if(e.target.dataset.f){fn(e.target);setDirty(true)}})}
 /* products */
+function slotH(p,k,l,has){const path='img/'+p.id+(k=='front'?'':'_'+k)+'.webp';return `<div class="sl" data-u="${k}" title="คลิกเพื่อ${has?'เปลี่ยน':'เพิ่ม'}รูป">${has?`<img src="${A(path)}" onerror="this.style.opacity=.25">`:'<i>+</i>'}<b>${l}</b></div>`}
 function vProducts(){const bk=C.brands;const cats=[...new Set(P.map(p=>p.cat).filter(Boolean))].sort();
  let L=P.filter(p=>(!gf||p.group==gf)&&(!q||[p.id,p.name,p.brand,p.cat,p.bc?.pc].join(' ').toLowerCase().includes(q.toLowerCase())));const N=40,pages=Math.max(1,Math.ceil(L.length/N));page=Math.min(page,pages-1);
  $('#mn').innerHTML=`<datalist id="dc">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <div class="bar"><input id="q" placeholder="ค้นหา ชื่อ / บาร์โค้ด / แบรนด์" value="${esc(q)}"><select id="gf"><option value="">ทุกหมวดหลัก</option>${GROUPS.map(g=>`<option ${gf==g?'selected':''}>${g}</option>`).join('')}</select><button id="add">+ เพิ่มสินค้า</button><span class="muted">${L.length} รายการ · หน้า ${page+1}/${pages}</span><button class="g s" id="pv">‹</button><button class="g s" id="nx">›</button></div>
- <div style="overflow:auto"><table><tr><th>รูป</th><th>แบรนด์</th><th>ชื่อ / ขนาด</th><th>หมวด</th><th>ราคา RSP</th><th>บาร์โค้ด ชิ้น / แพ็ก / ลัง</th><th>จุดขาย</th><th>ป้าย</th><th>รูป</th><th></th></tr>
- ${L.slice(page*N,page*N+N).map(p=>{const i=P.indexOf(p);return `<tr data-i="${i}"><td><img class="t" src="${A('img/'+p.id+'.webp')}" onerror="this.style.opacity=.2"></td>
+ <div class="hint">เปลี่ยนรูป: คลิกที่ช่องรูป <b>ชิ้น / แพ็ก / ลัง / สื่อ</b> ท้ายแถว (ช่องที่เป็น + คือยังไม่มีรูป) แล้วเลือกไฟล์ ระบบตัดขอบขาวและย่อให้อัตโนมัติ จากนั้นรูปใหม่จะแสดงในช่องทันที</div>
+ <div style="overflow:auto"><table><tr><th>รูปหลัก</th><th>แบรนด์</th><th>ชื่อ / ขนาด</th><th>หมวด</th><th>ราคา RSP</th><th>บาร์โค้ด ชิ้น / แพ็ก / ลัง</th><th>จุดขาย</th><th>ป้าย</th><th>เปลี่ยนรูป (คลิกที่ช่อง)</th><th></th></tr>
+ ${L.slice(page*N,page*N+N).map(p=>{const i=P.indexOf(p);return `<tr data-i="${i}"><td><div class="sl" data-u="front"><img src="${A('img/'+p.id+'.webp')}" onerror="this.style.opacity=.2" style="width:62px;height:62px"></div></td>
  <td><select data-f="bkey">${Object.entries(bk).map(([k,n])=>`<option value="${k}" ${p.bkey==k?'selected':''}>${esc(n)}</option>`).join('')}${bk[p.bkey]?'':`<option value="${esc(p.bkey)}" selected>${esc(p.brand||p.bkey)}</option>`}</select></td>
  <td><input data-f="name" value="${esc(p.name)}" placeholder="ชื่อ"><input data-f="size" value="${esc(p.size)}" placeholder="ขนาด" style="margin-top:4px"></td>
  <td><select data-f="group">${GROUPS.map(g=>`<option ${p.group==g?'selected':''}>${g}</option>`).join('')}</select><input data-f="cat" list="dc" value="${esc(p.cat)}" placeholder="หมวดย่อย" style="margin-top:4px"></td>
@@ -92,7 +103,7 @@ function vProducts(){const bk=C.brands;const cats=[...new Set(P.map(p=>p.cat).fi
  <td><input data-f="pc" value="${esc(p.bc?.pc)}" placeholder="ชิ้น"><input data-f="pack" value="${esc(p.bc?.pack)}" placeholder="แพ็ก" style="margin-top:4px"><input data-f="ctn" value="${esc(p.bc?.ctn)}" placeholder="ลัง" style="margin-top:4px"></td>
  <td><textarea data-f="pss" placeholder="จุดขายสั้น">${esc(p.pss)}</textarea><textarea data-f="psp" placeholder="รายละเอียด" style="margin-top:4px">${esc(p.psp)}</textarea></td>
  <td><label class="cb"><input type="checkbox" data-f="star" ${p.star?'checked':''}>ติดดาว</label><label class="cb"><input type="checkbox" data-f="new" ${p.new?'checked':''}>ใหม่</label></td>
- <td><button class="g s" data-u="front">ชิ้น</button> <button class="g s" data-u="pack">แพ็ก</button> <button class="g s" data-u="ctn">ลัง</button> <button class="g s" data-u="ad${(p.x?.ad||0)+1}">+สื่อ</button></td>
+ <td><div class="slots">${slotH(p,'front','ชิ้น',p.img)}${slotH(p,'pack','แพ็ก',p.x?.pack)}${slotH(p,'ctn','ลัง',p.x?.ctn)}${Array.from({length:p.x?.ad||0},(_,k)=>slotH(p,'ad'+(k+1),'สื่อ '+(k+1),1)).join('')}${slotH(p,'ad'+((p.x?.ad||0)+1),'+ สื่อ',0)}</div></td>
  <td><button class="r s" data-d="1">ลบ</button></td></tr>`}).join('')}</table></div>`;
  const m=$('#mn');$('#q').oninput=e=>{q=e.target.value;page=0;clearTimeout(vProducts.t);vProducts.t=setTimeout(()=>{vProducts();$('#q').focus();const v=$('#q');v.setSelectionRange(v.value.length,v.value.length)},300)};
  $('#gf').onchange=e=>{gf=e.target.value;page=0;vProducts()};$('#pv').onclick=()=>{page=Math.max(0,page-1);vProducts()};$('#nx').onclick=()=>{page=Math.min(pages-1,page+1);vProducts()};
@@ -100,7 +111,7 @@ function vProducts(){const bk=C.brands;const cats=[...new Set(P.map(p=>p.cat).fi
   P.unshift({id:nid,sku:'',brand:'',bkey:Object.keys(C.brands)[0]||'',name:'สินค้าใหม่',size:'',group:gf||'Home',cat:'',sub:'',price:'',bc:{pc:id.trim(),pack:'',ctn:''},packu:'',ctnu:'',img:false,new:false,star:false,x:{ad:0},psp:'',pss:''});q='';page=0;setDirty(true);vProducts()};
  bindIn(m,el=>{const p=P[+el.closest('tr').dataset.i],f=el.dataset.f,v=el.type=='checkbox'?el.checked:el.value;
   if(['pc','pack','ctn'].includes(f)){p.bc=p.bc||{};p.bc[f]=v}else{p[f]=v;if(f=='bkey')p.brand=C.brands[v]||v;if(f=='cat')p.sub=v}});
- m.onclick=e=>{const t=e.target,tr=t.closest('tr');if(!tr)return;const p=P[+tr.dataset.i];if(t.dataset.u)uploadProd(p.id,t.dataset.u);if(t.dataset.d&&confirm('ลบสินค้า "'+p.name+'" ?')){P.splice(+tr.dataset.i,1);setDirty(true);vProducts()}}}
+ m.onclick=e=>{const t=e.target,tr=t.closest('tr');if(!tr)return;const p=P[+tr.dataset.i];const sl=t.closest('.sl');if(sl&&sl.dataset.u)uploadProd(p.id,sl.dataset.u);if(t.dataset.d&&confirm('ลบสินค้า "'+p.name+'" ?')){P.splice(+tr.dataset.i,1);setDirty(true);vProducts()}}}
 /* brands */
 function vBrands(){$('#mn').innerHTML=`<div class="card"><div class="bar"><b>แบรนด์ในหน้า Our Brand</b><button id="ab">+ เพิ่มแบรนด์</button></div><div class="grid">${Object.entries(C.brands).map(([k,n])=>`<div class="it" data-k="${k}"><img src="${A('logo/'+k+'.png')}" onerror="this.style.opacity=.2"><h4>${esc(n)}</h4><div class="muted">${k}</div><div class="row" style="margin-top:6px"><input data-f="n" value="${esc(n)}"></div><div class="row"><button class="g s" data-u="1">เปลี่ยนโลโก้</button><button class="r s" data-d="1">ลบ</button></div></div>`).join('')}</div><p class="muted">โลโก้ใช้ภาพ PNG พื้นโปร่ง ระบบจะย่อให้อัตโนมัติ</p></div>`;
  $('#ab').onclick=()=>{const n=prompt('ชื่อแบรนด์ (ภาษาอังกฤษ)');if(!n)return;const k=n.toLowerCase().replace(/[^a-z0-9]/g,'');if(!k||C.brands[k])return msg('ชื่อซ้ำหรือใช้ไม่ได้');C.brands[k]=n;setDirty(true);vBrands()};
