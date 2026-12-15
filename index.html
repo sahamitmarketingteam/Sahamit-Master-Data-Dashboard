@@ -37,6 +37,7 @@ nav{margin-top:26px}nav a{display:block;width:max-content;padding:3px 16px;borde
 .car{display:flex;align-items:center;gap:6px}.arr{flex:none;background:none;color:var(--navy);font-size:52px;padding:0 10px;line-height:1}
 .track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:10px 6px 22px}.track::-webkit-scrollbar{display:none}
 .star{flex:none;width:250px;background:#fff;border-radius:16px;padding:16px;text-align:center;scroll-snap-align:start;color:var(--navy);box-shadow:0 4px 16px rgba(21,40,90,.16)}
+.star .pic.ad{padding:0;overflow:hidden}.star .pic.ad img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:16px}
 .star .pic{box-shadow:none;margin-bottom:10px;padding:4px}.star b{display:block;color:var(--blue);font-size:22px;line-height:1}
 .star .nm{font-size:20px;line-height:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:0}
 .star .sp{font-size:18px;color:#444;margin-top:6px;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;line-height:.95}
@@ -111,7 +112,7 @@ function home(){const pool=D.filter(p=>p.img&&['Home','Mom & Kids'].includes(p.g
  const sp=p=>p.pss||p.psp||[p.cat,p.sub].filter((x,i,a)=>x&&a.indexOf(x)==i).join(' · ');
  const st=(D.filter(p=>p.star&&p.img).length?D.filter(p=>p.star&&p.img):shuf(pool)).slice(0,10);
  app.innerHTML=`<div class="wrap">${folder('สหมิตร มาใหม่','ช้อปก่อนใครได้ที่ซีเจ มอร์',`<div class="feat"><div>${card(nw[0])}</div><div class="grid">${nw.slice(1).map(card).join('')}</div></div>`)}
- <div class="sec"><h2>สหมิตรติดดาว</h2><p class="sub">คัดมาแล้วว่าไม่ควรพลาด</p><div class="car"><button class="arr" id="L">‹</button><div class="track" id="tr">${st.map(p=>`<a class="star" href="#/p/${p.id}"><div class="pic"><img loading="lazy" src="${imgOf(p)}" alt=""></div><b>${p.brand}</b><div class="nm">${th(p.name)} ${p.size}</div><div class="sp">${th(sp(p))}</div></a>`).join('')}</div><button class="arr" id="R">›</button></div></div></div>`;
+ <div class="sec"><h2>สหมิตรติดดาว</h2><p class="sub">คัดมาแล้วว่าไม่ควรพลาด</p><div class="car"><button class="arr" id="L">‹</button><div class="track" id="tr">${st.map(p=>`<a class="star" href="#/p/${p.id}"><div class="pic${p.x&&p.x.ad>0?' ad':''}"><img loading="lazy" src="${p.x&&p.x.ad>0?'img/'+p.id+'_ad1.webp':imgOf(p)}" alt=""></div><b>${p.brand}</b><div class="nm">${th(p.name)} ${p.size}</div><div class="sp">${th(sp(p))}</div></a>`).join('')}</div><button class="arr" id="R">›</button></div></div></div>`;
  $('#L').onclick=()=>$('#tr').scrollBy({left:-540,behavior:'smooth'});$('#R').onclick=()=>$('#tr').scrollBy({left:540,behavior:'smooth'})}
 function brandList(){const ks=[...new Set([...D.map(p=>p.bkey),...Object.keys(BN)])];
  return `<div class="brands">${ks.map(k=>`<a class="bl" href="#/brand/${k}"><img src="logo/${k}.png" alt="${BN[k]||k}" onerror="${BN[k]?`this.replaceWith(document.createTextNode('${BN[k].replace(/'/g,'')}'))`:`this.closest('.bl').remove()`}"></a>`).join('')}</div>`}
