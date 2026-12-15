@@ -49,7 +49,7 @@ function loginView(){$('#app').innerHTML=`<div id="login" class="card"><h2>ห�
 async function load(){try{const rows=await (await api('/rest/v1/kv?select=key,value')).json();const m={};rows.forEach(x=>m[x.key]=x.value);
  P=Array.isArray(m.products)?m.products:[];C=Object.assign({assets:{},contact:[],slides:[],brands:{}},m.config||{});C.assets=C.assets||{};
  if(!P.length||!(m.config&&m.config.brands)){await seed(!P.length)}
- shell()}catch(e){TOK='';sessionStorage.removeItem('tok');msg('เซสชันหมดอายุ กรุณาเข้าใหม่');loginView()}}
+ shell()}catch(e){const m=String(e.message||e);if(/^40[13]/.test(m)){TOK='';sessionStorage.removeItem('tok');msg('เซสชันหมดอายุ กรุณาเข้าใหม่');loginView()}else{document.getElementById('app').innerHTML='<div class="card" style="max-width:640px;margin:8vh auto"><h3>เกิดข้อผิดพลาด</h3><p style="word-break:break-all">'+esc(m)+'</p><p class="muted">ถ่ายภาพหน้านี้ส่งให้ผู้ดูแล</p><button onclick="location.reload()">ลองใหม่</button></div>'}}}
 async function seed(withProducts){try{const s=await (await fetch('seed.json')).json();
  if(withProducts){P=s.products||[]}
  C.contact=C.contact.length?C.contact:s.contact;C.slides=C.slides.length?C.slides:s.slides;C.brands=Object.keys(C.brands).length?C.brands:s.brands;
